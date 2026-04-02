@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo do Galo Profissional</title>
+    <style>
+        /* CSS - O Estilo do Jogo */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #eef2f3;
+        }
+
+        .config-box {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .tabuleiro {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            gap: 10px;
+            background-color: #333;
+            padding: 10px;
+            border-radius: 10px;
+            display: none; /* Escondido até configurar */
+        }
+
+        .celula {
+            width: 100px;
+            height: 100px;
+            background-color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .celula:hover { background-color: #f0f0f0; }
+
+        button.menu-btn {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+
+        button.menu-btn:hover { background-color: #0056b3; }
+
+        #status { margin-top: 20px; font-size: 1.2rem; color: #333; }
+        
+        .reset-btn {
+            margin-top: 20px;
+            padding: 10px 25px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="config-box" id="menu">
+        <h2>Configura o Teu Jogo</h2>
+        <p>1. Escolhe o teu símbolo:</p>
+        <button class="menu-btn" onclick="setSimbolo('X')">Jogar como X</button>
+        <button class="menu-btn" onclick="setSimbolo('O')">Jogar como O</button>
+        
+        <p>2. Escolhe o modo:</p>
+        <button class="menu-btn" onclick="setModo('duas')">2 Jogadores</button>
+        <button class="menu-btn" onclick="setModo('maquina')">Contra Máquina</button>
+    </div>
+
+    <div class="tabuleiro" id="tabuleiro">
+        <button class="celula" data-index="0"></button>
+        <button class="celula" data-index="1"></button>
+        <button class="celula" data-index="2"></button>
+        <button class="celula" data-index="3"></button>
+        <button class="celula" data-index="4"></button>
+        <button class="celula" data-index="5"></button>
+        <button class="celula" data-index="6"></button>
+        <button class="celula" data-index="7"></button>
+        <button class="celula" data-index="8"></button>
+    </div>
+
+    <h2 id="status">Aguarda configuração...</h2>
+    <button class="reset-btn" id="btnReset" onclick="reiniciar()">Novo Jogo / Voltar</button>
+
+    <script>
+        /* JavaScript - A Lógica do Jogo */
+        let simboloHumano = "";
+        let modoMaquina = false;
+        let turnoX = true; // X sempre começa
+        let jogoAtivo = false;
+
+        const statusTexto = document.getElementById('status');
+        const tabuleiroUI = document.getElementById('tabuleiro');
+        const menuUI = document.getElementById('menu');
+        const celulas = document.querySelectorAll('.celula');
+        const btnReset = document.getElementById('btnReset');
+
+        const vitorias = [
+            [0,1,2], [3,4,5], [6,7,8], // Linhas
+            [0,3,6], [1,4,7], [2,5,8], // Colunas
+            [0,4,8], [2,4,6]             // Diagonais
+        ];
+
+        function setSimbolo(s) {
+            simboloHumano = s;
+            statusTexto.textContent = `Símbolo ${s} escolhido! Agora escolhe o modo.`;
+        }
+
+        function setModo(m) {
+            if (!simboloHumano) {
+                alert("Escolhe primeiro o símbolo (X ou O)!");
+                return;
+            }
+            modoMaquina = (m === 'maquina');
+            iniciarJogo();
+        }
+
+        function iniciarJogo() {
+            jogoAtivo = true;
+            menuUI.style.display = 'none';
+            tabuleiroUI.style.display = 'grid';
+            btnReset.style.display = 'block';
+            atualizarStatus();
+            
+            // Se a máquina for o X, ela começa
+            if (modoMaquina && simboloHumano === "O") {
+                setTimeout(jogadaIA, 500);
+            }
+        }
+
+        celulas.forEach(celula => {
+            celula.addEventListener('click', () => {
+                if (celula.textContent !== "" || !jogoAtivo) return;
+                
+                executarJogada(celula);
+
+                if (modoMaquina && jogoAtivo) {
+                    setTimeout(jogadaIA, 500);
+                }
+            });
+        });
+
+        function executarJogada(celula) {
+            const simboloAtual = turnoX ? "X" : "O";
+            celula.textContent = simboloAtual;
+            celula.style.color = simboloAtual === "X" ? "#007bff" : "#dc3545";
+
+            if (checarVitoria()) {
+                statusTexto.textContent = `🏆 O jogador ${simboloAtual} Venceu!`;
+                jogoAtivo = false;
+                return;
+            }
+
+            if ([...celulas].every(c => c.textContent !== "")) {
+                statusTexto.textContent = "Empate! 🤜🤛";
+                jogoAtivo = false;
+                return;
+            }
+
+            turnoX = !turnoX;
+            atualizarStatus();
+        }
+
+        function jogadaIA() {
+            if (!jogoAtivo) return;
+            const vazias = [...celulas].filter(c => c.textContent === "");
+            const sorteio = vazias[Math.floor(Math.random() * vazias.length)];
+            if (sorteio) executarJogada(sorteio);
+        }
+
+        function checarVitoria() {
+            return vitorias.some(combo => {
+                return combo.every(index => {
+                    return celulas[index].textContent !== "" && 
+                           celulas[index].textContent === celulas[combo[0]].textContent;
+                });
+            });
+        }
+
+        function atualizarStatus() {
+            const vezDe = turnoX ? "X" : "O";
+            statusTexto.textContent = `Vez do jogador: ${vezDe}`;
+        }
+
+        function reiniciar() {
+            celulas.forEach(c => c.textContent = "");
+            turnoX = true;
+            jogoAtivo = false;
+            simboloHumano = "";
+            menuUI.style.display = 'block';
+            tabuleiroUI.style.display = 'none';
+            btnReset.style.display = 'none';
+            statusTexto.textContent = "Aguarda configuração...";
+        }
+    </script>
+</body>
+</html>
